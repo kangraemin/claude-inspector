@@ -2,211 +2,117 @@
 
 # Claude Inspector
 
-**See what Claude Code actually sends to the API.**
+**A Mac app that shows you exactly what Claude Code sends to the API, and what comes back.**
 
-A local MITM proxy that intercepts Claude Code CLI traffic in real-time,  
-lets you inspect every JSON payload, and analyzes session flows with AI.
-
-[Install](#install) · [Usage](#proxy-mode) · [AI Analysis](#ai-analysis) · [What You'll Learn](#what-youll-learn)
+[Install](#install) · [Usage](#proxy-mode) · [AI Analysis](#ai-analysis) · [What You'll Learn](#what-youll-learn) · [Privacy](#privacy)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub release](https://img.shields.io/github/v/release/kangraemin/claude-inspector)](https://github.com/kangraemin/claude-inspector/releases/latest)
-[![macOS](https://img.shields.io/badge/macOS-arm64%20%7C%20x64-black)](https://github.com/kangraemin/claude-inspector/releases/latest)
 
 **English** | [한국어](README.ko.md)
 
 </div>
 
----
+You type one line into Claude Code, Anthropic's AI coding tool for the terminal. The request that leaves your machine also carries your CLAUDE.md files, rules, memory, tool definitions and the conversation so far. Claude Inspector sits between Claude Code and the API, captures each request, and labels which part came from where.
 
 <p align="center">
-  <img src="public/screenshots/en-1.png" width="100%" alt="Proxy — Anatomy view" />
+  <img src="public/screenshots/en-2.png" width="100%" alt="Claude Inspector with a captured request selected: chips for each injected CLAUDE.md, rule, memory and skill, and a popover breaking the cost down into cache read, cache write, uncached input and output" />
 </p>
-
-<p align="center">
-  <img src="public/screenshots/en-2.png" width="100%" alt="Proxy — Request view with cost breakdown" />
-</p>
-
-<p align="center">
-  <img src="public/screenshots/en-3.png" width="100%" alt="Proxy — AI Analysis view" />
-</p>
-
----
+<p align="center"><sub>Screenshot from v1.1.4. Tab names and the cost formula have changed since.</sub></p>
 
 ## Install
 
-### Homebrew (Recommended)
-
 ```bash
-brew install --cask kangraemin/tap/claude-inspector && sleep 2 && open -a "Claude Inspector"
+brew install --cask kangraemin/tap/claude-inspector
 ```
 
-### Direct Download
-
-Download the `.dmg` from the [Releases](https://github.com/kangraemin/claude-inspector/releases/latest) page.
-
-| Mac (Apple Silicon) | Mac (Intel) |
-|---|---|
-| [Claude-Inspector-arm64.dmg](https://github.com/kangraemin/claude-inspector/releases/latest) | [Claude-Inspector-x64.dmg](https://github.com/kangraemin/claude-inspector/releases/latest) |
-
-### Upgrade / Uninstall
+Or download the `.dmg` for Apple Silicon (arm64) or Intel (x64) from [Releases](https://github.com/kangraemin/claude-inspector/releases/latest).
 
 ```bash
-# Upgrade
-brew update && brew upgrade --cask claude-inspector && sleep 2 && open -a "Claude Inspector"
-
-# Uninstall
-brew uninstall --cask claude-inspector
+brew update && brew upgrade --cask claude-inspector   # upgrade
+brew uninstall --cask claude-inspector                # remove
 ```
-
----
 
 ## Proxy Mode
 
-Intercept **real** Claude Code CLI traffic via a local MITM proxy.
-
-```
-Claude Code CLI  →  Inspector (localhost:9090)  →  api.anthropic.com
-```
-
-**1.** Click **Start Proxy** in the app  
-**2.** Run Claude Code through the proxy:
-
-```bash
-ANTHROPIC_BASE_URL=http://localhost:9090 claude
+```mermaid
+flowchart LR
+    CC["Claude Code CLI"] -->|"http://localhost:9090"| P["Inspector proxy<br/>(127.0.0.1)"]
+    P -->|HTTPS| API["api.anthropic.com"]
+    API -->|"response, passed on chunk by chunk"| P
+    P --> CC
+    P -.->|"copy of request + response"| UI["App window"]
 ```
 
-**3.** Every API request/response is captured in real-time.
+1. Click **Start Proxy**.
+2. Run Claude Code through it:
 
-### 4 Tabs
+   ```bash
+   ANTHROPIC_BASE_URL=http://localhost:9090 claude
+   ```
+
+3. Each request appears in the list as it happens. Click one to open it.
+
+If port 9090 is taken, the app picks a free port and updates the command for you to copy.
 
 | Tab | What it shows |
-|-----|--------------|
-| **AI Analysis** | AI-powered session analysis — flow summary, Mermaid diagram, inline chat |
-| **Request** | Full JSON request body, collapsible tree, token/cost breakdown |
-| **Response** | Full JSON response with tool_use results |
-| **Anatomy** | Detected mechanisms (CLAUDE.md, Skills, MCP, Sub-agents) as colored chips |
+|---|---|
+| **AI Analysis** | A step-by-step explanation of the requests you select |
+| **Request** | The full JSON body as a collapsible tree, with size, tokens and estimated cost |
+| **Response** | The reply, rebuilt into one JSON object when it was streamed |
+| **Anatomy** | Each injected piece on its own: CLAUDE.md, rules, memory, slash commands, skills, sub-agents, MCP calls |
 
----
+**Save** exports captures as JSON, one file per session. The interface switches between English and Korean.
 
 ## AI Analysis
 
-Select captured requests and let Claude (Sonnet) analyze the full session flow.
+Raw JSON tells you what was sent, not why. Select some requests (click to toggle, Shift+click for a range) and press the analyze button. The app runs your own `claude` CLI with the Sonnet model and returns:
 
-### What It Produces
+- numbered steps, each linked to its requests; clicking a **Request #N** badge opens that request and scrolls to the tool call
+- a Mermaid flowchart of the session
+- advice on trimming the instruction files it found (on by default; there is a toggle)
+- a chat box for follow-up questions
 
-- **Step-by-step session summary** — what happened, in what order, with mechanism explanations
-- **MCP dynamic loading chain** — how ToolSearch fetches schemas, how deferred tools become callable
-- **Skill loading flow** — how slash commands trigger `<command-message>` → Skill `tool_use`
-- **Sub-agent patterns** — which requests are main vs sub-agent, and how they relate
-- **Mermaid flowchart** — visual diagram of the internal mechanism flow
-- **Clickable references** — each step links to the actual Request, scrolling to the relevant `tool_use`
+This needs the `claude` command installed and signed in, and it uses your own Claude usage.
 
-### How to Use
+## Worth a look in the code
 
-1. Capture some requests via the proxy
-2. Click the **AI Analysis** tab
-3. Select requests to analyze (click to toggle, Shift+click for range)
-4. Click **Analyze Session Flow**
-5. Watch real-time streaming as Claude processes the session
-6. Click any **Request #N** badge to jump to that request's `tool_use` in the JSON tree
+**Watching a stream without holding it up.** Claude Code expects the answer to stream. The proxy writes each chunk to the client as it arrives, keeps a copy, and only after the stream ends rebuilds the message from its server-sent events. See `proxy-start` and `parseSseStream` in [main.js](main.js).
 
-### Inline Chat
+**Turning one blob of text into labelled parts.** CLAUDE.md files, rules and memory arrive as text inside `<system-reminder>` blocks. The app splits them on their `Contents of <path> (<description>):` headers and labels each as global, local, rule or memory. Clicking a chip opens the JSON tree at those lines. See `parseClaudeMdSections` and `highlightMechInJsonTree` in [public/index.html](public/index.html).
 
-After analysis, ask Claude follow-up questions about the session. The chat understands the full analysis context.
+**Telling sessions apart without a session ID.** For requests with more than one message, the app takes the first user message, removes text Claude Code injected, and hashes the first 200 characters. Requests with the same hash get the same colour. See `sessionId` in [main.js](main.js).
 
-### Session Detection
-
-Requests are automatically grouped by session using message content fingerprinting. Different sessions (main conversation, sub-agents, stop hooks) get different colored borders in the sidebar.
-
----
+**Fitting a session into one prompt.** Each request repeats the ones before it. Before analysis the app orders captures oldest first and lists only the tools and mechanisms that are new since the previous main request. See `buildCaptureSummaries` in [public/index.html](public/index.html).
 
 ## What You'll Learn
 
-All discovered from **real captured traffic**. See what Claude Code hides from you.
+Things to look for once you have a few captures:
 
-### 1. CLAUDE.md is injected into every single request
+- **How much rides along with a short message.** Send `hello`, then open Anatomy to see the instruction files attached to it.
+- **How the conversation grows.** Compare `messages[]` in an early and a late request, and check the size badge.
+- **When MCP tools load.** Look for a `ToolSearch` call followed by an `mcp__…` call.
+- **How slash commands and skills differ.** A command shows up as a `<command-message>` block; a skill the model picked shows up as a `Skill` tool call with its result.
+- **What a sub-agent receives.** Find an `Agent` or `Task` call, then the short request that follows it.
 
-You type `hello`. Claude Code silently prepends **~12KB** before your message:
+Claude Code changes often, so trust your own capture over any fixed number.
 
-| Block | What's inside | Size |
-|-------|--------------|------|
-| `content[0]` | Available skills list | ~2KB |
-| `content[1]` | CLAUDE.md + rules + memory | **~10KB** |
-| `content[2]` | What you actually typed | few bytes |
+## Privacy
 
-**Injection order:** Global CLAUDE.md → Global rules → Project CLAUDE.md → Memory
+- The proxy listens on `127.0.0.1` only and forwards to `api.anthropic.com`.
+- Captures stay in memory, the latest 50, unless you press Save. Saved files contain your full prompts, so check them before sharing.
+- **AI Analysis sends data to Claude** through your CLI: shortened request summaries and, for the trimming advice, the full text of the instruction files it found.
+- The app sends usage events to Google Analytics, such as app opened, tab viewed, and the model name of a captured request, under a random ID that is new on each launch. Prompt and response text is not included. There is no off switch in the app.
+- It loads highlight.js and Mermaid from public CDNs, and its tips from GitHub.
 
-This ~12KB payload is re-sent with **every request**. A 500-line CLAUDE.md quietly burns tokens on every API call. Keep it lean.
+## Known limits
 
-### 2. MCP tools are lazy-loaded — watch `tools[]` grow
-
-Built-in tools (27) ship their full JSON schemas every request. MCP tools start as **names only**.
-
-| Step | What happens | `tools[]` count |
-|------|-------------|-----------------|
-| Initial request | 27 built-in tools loaded | **27** |
-| Model calls `ToolSearch("context7")` | Full schema for 2 MCP tools returned | **29** |
-| Model calls `ToolSearch("til")` | 6 more MCP tool schemas added | **35** |
-
-Unused MCP tools never consume tokens. Watch `tools[]` grow as the model discovers what it needs.
-
-### 3. Images are base64-encoded inline
-
-When Claude Code reads a screenshot or image, it's **base64-encoded and embedded directly** in the JSON body:
-
-```json
-{
-  "type": "image",
-  "source": {
-    "type": "base64",
-    "media_type": "image/png",
-    "data": "iVBORw0KGgo..."
-  }
-}
-```
-
-A single screenshot can add **hundreds of KB** to the request payload. Inspector shows you the exact size.
-
-### 4. Skill ≠ Command — completely different injection paths
-
-Typing `/something` triggers one of three completely different mechanisms:
-
-| | Local Command | User Skill | Assistant Skill |
-|---|---|---|---|
-| **Example** | `/mcp`, `/clear` | `/commit` | `Skill("finish")` |
-| **Who triggers** | User | User | Model |
-| **Injection** | `<local-command-stdout>` | Full prompt in user msg | `tool_use` → `tool_result` |
-| **Model sees** | Result only | Full prompt | Full prompt |
-
-**Commands** run locally and only pass the result. **Skills** inject the entire prompt text — and it **stays in every subsequent request** until the session ends.
-
-### 5. Previous messages pile up — use `/clear` often
-
-Claude Code re-sends the **entire** `messages[]` array with every request:
-
-| Turns | Approx. cumulative transfer |
-|-------|---------------------|
-| 1 | ~15KB |
-| 10 | ~200KB |
-| 30 | ~1MB+ |
-
-Most of it is old conversation you no longer need. Running `/clear` resets the context and drops the accumulated weight.
-
-### 6. Sub-agents run in fully isolated contexts
-
-When Claude Code spawns a sub-agent (via the `Agent` tool), it creates a **completely separate API call**:
-
-| | Parent API call | Sub-agent API call |
-|---|---|---|
-| **`messages[]`** | Full conversation history | Only the task prompt — **no parent history** |
-| **CLAUDE.md** | Included | Included (independently) |
-| **tools[]** | All loaded tools | Fresh set |
-| **Context** | Accumulated | Starts from zero |
-
-Inspector captures both calls side by side, and AI Analysis automatically detects and labels sub-agent sessions.
-
----
+- **The proxy does not verify the API server's TLS certificate** (`rejectUnauthorized: false` in `main.js`). Avoid using it on networks you don't trust.
+- Cost is an estimate from a price table dated 2026-03-24. Cache reads are currently counted as free for everyone, which is too low if you pay by API key. A model missing from the table is priced as Sonnet.
+- In streamed responses, tool-call arguments are not rebuilt. You can see them in the next request instead.
+- Session grouping and sub-agent detection are guesses from message content and count. A request with a single message gets its own group.
+- The app checks for updates, but the v1.2.1 release contains only DMG files, without the update metadata that check needs. Upgrade with Homebrew or a new download.
+- Releases are for macOS. A `dist:win` build script exists, but no Windows build is in the latest release.
 
 ## Development
 
@@ -214,23 +120,21 @@ Inspector captures both calls side by side, and AI Analysis automatically detect
 git clone https://github.com/kangraemin/claude-inspector.git
 cd claude-inspector
 npm install
-npm start          # Dev mode
-npm run test:unit  # Unit tests
-npm run test:e2e   # E2E tests (Playwright)
+npm start            # run the app
+npm run test:unit    # 21 parser tests (Node test runner)
+npm run test:e2e     # Playwright tests that launch the Electron app
 ```
 
-## Tech Stack
+The unit tests check copies of the parsing functions, so update both when you change a parser.
 
-| Layer | What | Why |
-|-------|------|-----|
-| **Electron** | Desktop shell, IPC | Native macOS titlebar, code-signed + notarized DMG |
-| **Vanilla JS** | Zero frameworks | Entire UI in a single `index.html` — no bundler, no React |
-| **Node `http`/`https`** | MITM proxy | Intercepts Claude Code ↔ API traffic, reassembles SSE streams |
-| **Mermaid.js** | Flowchart rendering | AI Analysis mechanism diagrams |
-| **claude -p** | AI analysis engine | Session flow analysis + inline chat via Claude Sonnet |
-
-> **Privacy**: All proxy traffic stays on `localhost`. AI Analysis runs locally via `claude -p` (your own Claude Code CLI).
+| Path | Role |
+|---|---|
+| `main.js` | Proxy, stream rebuilding, `claude -p` calls, export |
+| `public/index.html` | The whole interface in plain JavaScript, no framework or bundler |
+| `preload.js` | The bridge between the two |
+| `analytics.js` | Usage events |
+| `tests/` | Unit and end-to-end tests |
 
 ## License
 
-MIT
+[MIT](LICENSE)
