@@ -107,11 +107,10 @@ Claude Code changes often, so trust your own capture over any fixed number.
 
 ## Known limits
 
-- **The proxy does not verify the API server's TLS certificate** (`rejectUnauthorized: false` in `main.js`). Avoid using it on networks you don't trust.
-- Cost is an estimate from a price table dated 2026-03-24. Cache reads are currently counted as free for everyone, which is too low if you pay by API key. A model missing from the table is priced as Sonnet.
-- In streamed responses, tool-call arguments are not rebuilt. You can see them in the next request instead.
+- Cost is an estimate at API list prices dated 2026-12-25, for subscribers too. A model missing from the table shows "price unknown".
+- AI analysis calls your own `claude` at most 100 times per launch.
 - Session grouping and sub-agent detection are guesses from message content and count. A request with a single message gets its own group.
-- The app checks for updates, but the v1.2.1 release contains only DMG files, without the update metadata that check needs. Upgrade with Homebrew or a new download.
+- Versions up to 1.2.1 had no update files on the release page. From 1.2.2 the app can update itself.
 - Releases are for macOS. A `dist:win` build script exists, but no Windows build is in the latest release.
 
 ## Development

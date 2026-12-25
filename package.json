@@ -1,6 +1,6 @@
 {
   "name": "claude-inspector",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Claude Code Prompt Mechanism Visualizer",
   "license": "MIT",
   "main": "main.js",
@@ -23,6 +23,7 @@
     },
     "files": [
       "main.js",
+      "sse.js",
       "preload.js",
       "analytics.js",
       "analytics-config.json",
@@ -32,7 +33,6 @@
       "node_modules/@sentry/**",
       "node_modules/dotenv/**"
     ],
-    "afterSign": "scripts/notarize.js",
     "mac": {
       "icon": "assets/icon.icns",
       "category": "public.app-category.developer-tools",
@@ -40,6 +40,13 @@
       "target": [
         {
           "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
           "arch": [
             "arm64",
             "x64"

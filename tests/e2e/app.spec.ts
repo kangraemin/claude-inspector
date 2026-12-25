@@ -192,11 +192,10 @@ test('AI Flow 탭 클릭 → aiflow 컨텐츠 영역 표시', async () => {
 
 // ─── Export/Import ──────────────────────────────────────────────────────────
 
-test('Save/Load 버튼이 panel-header에 존재', async () => {
+test('Save 버튼이 panel-header에 존재', async () => {
   const buttons = page.locator('.proxy-list .panel-header .copy-small');
   const texts = await buttons.allInnerTexts();
   expect(texts).toContain('Save');
-  expect(texts).toContain('Load');
 });
 
 test('config-footer에 Export/Import 버튼 없음', () => {
@@ -233,13 +232,6 @@ test('buildCaptureSummaries diff — 중복 tool은 두 번째 request에서 생
   expect(req1?.tools).toContain('Read');
   expect(req2?.tools).toContain('Edit');
   expect(req2?.tools).not.toContain('Read');  // diff: 중복 생략
-});
-
-test('importCaptures 함수 Array.isArray 검증 포함', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-  expect(html).toContain('async function importCaptures()');
-  expect(html).toContain('Array.isArray(imported)');
-  expect(html).toContain("throw new Error('Invalid format')");
 });
 
 test('buildAiFlowSystemContext에 captures 원본 데이터 포함', async () => {

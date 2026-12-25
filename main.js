@@ -31,6 +31,7 @@ Sentry.init({
 const analytics = require('./analytics');
 
 const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const { parseSseStream } = require('./sse');
 const { autoUpdater } = require('electron-updater');
 const http = require('node:http');
 const https = require('node:https');
@@ -71,34 +72,6 @@ let mainWin = null;
 let proxyServer = null;
 
 // Parse SSE stream into a reconstructed Anthropic message object
-function parseSseStream(text) {
-  try {
-    let msg = null;
-    function processEvent(data) {
-      try {
-        const d = JSON.parse(data);
-        if (d.type === 'message_start') msg = Object.assign({}, d.message, { _streaming: true });
-        if (d.type === 'content_block_start' && msg) { msg.content = msg.content || []; msg.content[d.index] = Object.assign({}, d.content_block); }
-        if (d.type === 'content_block_delta' && msg) { const block = msg.content && msg.content[d.index]; if (block) { if (d.delta.type === 'text_delta') block.text = (block.text || '') + d.delta.text; if (d.delta.type === 'thinking_delta') block.thinking = (block.thinking || '') + d.delta.thinking; } }
-        if (d.type === 'message_delta' && msg) { if (d.delta) Object.assign(msg, d.delta); if (d.usage) msg.usage = Object.assign({}, msg.usage, d.usage); }
-      } catch {}
-    }
-    const events = {};
-    for (const rawLine of text.split('\n')) {
-      const line = rawLine.replace(/\r$/, '');
-      const m = line.match(/^(event|data):\s?(.*)/);
-      if (m) events[m[1]] = m[2].trimEnd();
-      if (line === '' && events.data) {
-        processEvent(events.data);
-        events.event = undefined;
-        events.data = undefined;
-      }
-    }
-    if (events.data) processEvent(events.data);
-    return msg || null;
-  } catch { return null; }
-}
-
 function createWindow() {
   const win = new BrowserWindow({
     width: 1320,
@@ -223,7 +196,7 @@ ipcMain.handle('proxy-start', (_event, port = 9090) => {
 
         const headers = Object.assign({}, req.headers, { host: 'api.anthropic.com' });
         delete headers['accept-encoding']; // Prevent gzip response so we can parse it
-        const options = { hostname: 'api.anthropic.com', port: 443, path: req.url, method: req.method, headers, rejectUnauthorized: false };
+        const options = { hostname: 'api.anthropic.com', port: 443, path: req.url, method: req.method, headers };
 
         const proxyReq = https.request(options, (proxyRes) => {
           res.writeHead(proxyRes.statusCode, proxyRes.headers);
@@ -298,13 +271,28 @@ ipcMain.handle('proxy-stop', () => {
 // ─── AI Flow: claude -p ─────────────────────────────────────────────────
 let _aiflowAnalyzeChild = null;
 
-ipcMain.handle('aiflow-analyze', (_event, { prompt }) => {
+// CLAUDE_P_MAX=100: 앱을 한 번 켠 동안 사용자의 claude를 부르는 총 횟수. 넘으면 부르지 않고 알린다.
+const CLAUDE_P_MAX = 100;
+const CLAUDE_P_MAX_ERROR = `앱을 켠 뒤 Claude를 ${CLAUDE_P_MAX}번 불렀어요. 더 쓰려면 앱을 다시 켜 주세요.`;
+let _claudeCalls = 0;
+
+// 프롬프트는 stdin으로 보낸다 — OS CLI 인자 크기 제한(~256KB) 우회
+function spawnClaude(prompt) {
+  if (_claudeCalls >= CLAUDE_P_MAX) return null;
+  _claudeCalls += 1;
   const { spawn } = require('child_process');
+  const child = spawn('claude', ['-p', '--model', 'sonnet', '--settings', claudeNoHooksSettings], { cwd: os.tmpdir() });
+  child.stdin.on('error', () => {}); // claude가 없거나 먼저 끝나면 close/error가 결과를 알린다
+  child.stdin.end(prompt);
+  return child;
+}
+
+ipcMain.handle('aiflow-analyze', (_event, { prompt }) => {
   analytics.trackEvent('aiflow_analyze_started');
   const _analyzeStart = Date.now();
   return new Promise((resolve) => {
-    // 프롬프트를 stdin으로 전달 — OS CLI 인자 크기 제한(~256KB) 우회
-    const child = spawn('claude', ['-p', '--model', 'sonnet', '--settings', claudeNoHooksSettings], { cwd: os.tmpdir() });
+    const child = spawnClaude(prompt);
+    if (!child) { resolve({ success: false, error: CLAUDE_P_MAX_ERROR }); return; }
     _aiflowAnalyzeChild = child;
     let stdout = '';
     let settled = false;
@@ -320,8 +308,6 @@ ipcMain.handle('aiflow-analyze', (_event, { prompt }) => {
       resolve(result);
     };
     const timer = setTimeout(() => { child.kill(); done({ success: false, error: 'timeout' }); }, 5 * 60_000);
-    child.stdin.write(prompt);
-    child.stdin.end();
     child.stdout.on('data', (chunk) => {
       stdout += chunk.toString();
       if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('aiflow-progress', stdout);
@@ -342,7 +328,6 @@ ipcMain.handle('aiflow-analyze-cancel', () => {
 
 ipcMain.handle('aiflow-chat', (_event, { systemContext, messages }) => {
   analytics.trackEvent('aiflow_chat_sent', { turn: messages.length });
-  const { spawn } = require('child_process');
   // Build full prompt: context + conversation history
   const history = messages.slice(0, -1).map(m =>
     `${m.role === 'user' ? 'Human' : 'Assistant'}: ${m.content}`
@@ -353,7 +338,8 @@ ipcMain.handle('aiflow-chat', (_event, { systemContext, messages }) => {
     : `${systemContext}\n\n---\n\n${lastMsg}`;
 
   return new Promise((resolve) => {
-    const child = spawn('claude', ['-p', '--model', 'sonnet', '--settings', claudeNoHooksSettings, prompt]);
+    const child = spawnClaude(prompt);
+    if (!child) { resolve({ success: false, error: CLAUDE_P_MAX_ERROR }); return; }
     let stdout = '';
     child.stdout.on('data', (chunk) => {
       const text = chunk.toString();
