@@ -102,7 +102,7 @@ Claude Code changes often, so trust your own capture over any fixed number.
 - The proxy listens on `127.0.0.1` only and forwards to `api.anthropic.com`.
 - Captures stay in memory, the latest 50, unless you press Save. Saved files contain your full prompts, so check them before sharing.
 - **AI Analysis sends data to Claude** through your CLI: shortened request summaries and, for the trimming advice, the full text of the instruction files it found.
-- The app sends usage events to Google Analytics, such as app opened, tab viewed, and the model name of a captured request, under a random ID that is new on each launch. Prompt and response text is not included. There is no off switch in the app.
+- The app sends usage events to Google Analytics, such as app opened, tab viewed, and the model name of a captured request, under a random ID that is new on each launch. Prompt and response text is not included. There is no off switch in the app. A copy you build or run from source sends nothing unless you set your own `GA4_MEASUREMENT_ID` and `GA4_API_SECRET`.
 - It loads highlight.js and Mermaid from public CDNs, and its tips from GitHub.
 
 ## Known limits

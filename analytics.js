@@ -1,8 +1,17 @@
 const https = require('node:https');
 const { randomUUID } = require('node:crypto');
 
-const MEASUREMENT_ID = process.env.GA4_MEASUREMENT_ID || 'G-Q72NP8CB65';
-const API_SECRET     = process.env.GA4_API_SECRET     || 'ZfvhJ6CeTbuUZIfecLo4JA';
+// 전송 키는 코드에 두지 않는다. 환경변수(.env) 또는 빌드 때 만드는 analytics-config.json(git 제외)에서 읽고, 없으면 보내지 않는다.
+function loadConfig(env = process.env, readFile = () => require('./analytics-config.json')) {
+  let built = {};
+  try { built = readFile() || {}; } catch { /* 설정 없는 빌드 */ }
+  return {
+    measurementId: env.GA4_MEASUREMENT_ID || built.measurementId || '',
+    apiSecret: env.GA4_API_SECRET || built.apiSecret || '',
+  };
+}
+
+const { measurementId: MEASUREMENT_ID, apiSecret: API_SECRET } = loadConfig();
 
 let _sessionId = null;
 
@@ -28,4 +37,4 @@ function trackEvent(eventName, params = {}) {
   req.end();
 }
 
-module.exports = { init, trackEvent };
+module.exports = { init, trackEvent, loadConfig };

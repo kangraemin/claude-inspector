@@ -28,6 +28,11 @@ jobs:
 
       - run: npm ci
 
+      - name: Write analytics config
+        run: node scripts/write-analytics-config.js
+        env:
+          GA4_API_SECRET: ${{ secrets.GA4_API_SECRET }}
+
       - name: Build DMG
         run: npx electron-builder --mac dmg --${{ matrix.arch }}
         env:
