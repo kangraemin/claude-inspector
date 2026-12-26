@@ -10,7 +10,7 @@ import { $, esc, onAction } from './dom.js';
 import { t } from './i18n.js';
 import { jsonTreeHtml } from './json-tree.js';
 import { clearMarks, refreshMarks, resetSearch, searchBarHtml } from './search.js';
-import { captureById, selectedEntry, state } from './state.js';
+import { captureById, state } from './state.js';
 
 const COPYABLE = ['request', 'response'];
 const treeHtml = (data) => `<div class="json-tree-view jt-lined" id="proxyDetailCode">${jsonTreeHtml(data)}</div>`;
@@ -36,7 +36,7 @@ const BODY = {
 export function renderDetail() {
   if (state.tab === 'aiflow') { renderAi(); return; }
   const view = $('proxyDetailView');
-  const entry = selectedEntry();
+  const entry = state.selected;
   view.dataset.layout = 'fixed';
   if (!entry) {
     view.innerHTML = `<div class="proxy-empty"><span class="proxy-empty-icon">🔍</span><span>${t('proxy.selectRequest')}</span></div>`;
@@ -78,7 +78,7 @@ export function showTab(tab) {
 
 /** 보고 있던 요청의 응답이 왔다. 응답과 상관있는 곳만 고친다. */
 export function responseArrived(entry) {
-  if (entry.id !== state.selectedId) return;
+  if (entry !== state.selected) return;
   if (state.tab === 'response') renderDetail();
   const pill = $('costPill');
   if (state.tab === 'request' && pill) pill.outerHTML = costPillHtml(entry);
@@ -93,7 +93,7 @@ function jump(ref) {
   const { tool } = ref.dataset;
   const inRequest = tool && (entry.body?.messages || []).map((m) => toolUseIn(m.content, tool)).find(Boolean);
   const inResponse = tool && !inRequest && toolUseIn(entry.response?.body?.content, tool);
-  state.selectedId = entry.id;
+  state.selected = entry;
   showTab(inResponse ? 'response' : 'request');
   document.querySelector('.prx-entry.selected')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   if (inRequest || inResponse) highlightToolUse($('proxyDetailCode'), inRequest || inResponse);
@@ -102,19 +102,19 @@ function jump(ref) {
 onAction({
   tab: (button) => showTab(button.dataset.dtab),
   open(row) {
-    state.selectedId = Number(row.dataset.id);
+    state.selected = captureById(Number(row.dataset.id));
     renderList();
     renderDetail();
   },
   chip(el) {
     state.chip = state.chip === el.dataset.key ? null : el.dataset.key;
-    const chips = chipsOf(selectedEntry().body);
+    const chips = chipsOf(state.selected.body);
     $('chipBar').innerHTML = chipBarHtml(chips);
     showChip(chips);
   },
   jump,
   copyDetail(button) {
-    const entry = selectedEntry();
+    const entry = state.selected;
     const data = state.tab === 'request' ? entry?.body : entry?.response?.body;
     if (data === null || data === undefined) return;
     copyFrom(button, typeof data === 'string' ? data : JSON.stringify(data, null, 2), '✓', () => t('copy.copy'));

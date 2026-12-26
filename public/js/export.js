@@ -5,10 +5,10 @@ import { t } from './i18n.js';
 import { state } from './state.js';
 
 function exportFiles() {
-  const sessions = Map.groupBy(state.captures, (entry) => entry.sessionId || 'unknown');
+  const sessions = Map.groupBy(state.captures, (entry) => entry.sessionId.replace('session-', ''));
   const date = new Date().toISOString().slice(0, 10);
   return [...sessions].map(([id, entries], i) => ({
-    filename: `claude-inspector-${sessions.size > 1 ? `session${i + 1}-` : ''}${id.slice(0, 6)}-${date}.json`,
+    filename: `claude-inspector-${sessions.size > 1 ? `session${i + 1}-` : ''}${id.slice(-6)}-${date}.json`,
     data: JSON.stringify(entries, null, 2),
   }));
 }

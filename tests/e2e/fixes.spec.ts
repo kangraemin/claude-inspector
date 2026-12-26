@@ -126,6 +126,19 @@ test.describe('상세 화면', () => {
     }
   });
 
+  test('보던 요청이 목록에서 밀려나도 계속 볼 수 있다', async () => {
+    h = await new Harness().start();
+    await h.startProxy();
+    await h.send(MAIN.at(-1)!);
+    await h.rows().first().click();
+    for (let i = 0; i < 50; i++) await h.send({ body: { model: `m-${i}`, messages: [] }, reply: { json: {} } });
+    await expect(h.rows().last()).toContainText('m-0');
+    await h.page.locator('.mech-chip').first().click();
+    await expect(h.page.locator('.mech-chip').first()).toHaveClass(/active/);
+    await h.tab('response').click();
+    await expect(h.page.locator('#proxyDetailCode')).toContainText('"usage"');
+  });
+
   test('Anatomy 설명에 태그 이름이 보인다', async () => {
     h = await new Harness().start();
     await h.startProxy();
@@ -135,6 +148,17 @@ test.describe('상세 화면', () => {
     await expect(h.detail()).toContainText('<system-reminder>');
     await expect(h.detail()).toContainText('<command-message>');
   });
+});
+
+test('저장 파일 이름으로 세션을 구분할 수 있다', async () => {
+  h = await new Harness().start();
+  await h.startProxy();
+  await h.send(PLAIN);
+  await h.app.evaluate(({ dialog }) => {
+    dialog.showSaveDialog = (async (options: any) => { (globalThis as any).savedAs = options.defaultPath; return { canceled: true }; }) as any;
+  });
+  await h.page.locator('#exportBtn').click();
+  await expect.poll(() => h.app.evaluate(() => (globalThis as any).savedAs)).toMatch(/^claude-inspector-(?!sessio)\w+-\d{4}-\d\d-\d\d\.json$/);
 });
 
 test.describe('AI', () => {
@@ -212,6 +236,16 @@ test.describe('AI', () => {
     await h.sendAll([PLAIN, PLAIN]);
     await second.click();
     await expect(h.rows().nth(3)).toHaveClass(/selected/); // 새것 둘, 세 번째 턴, 그다음이 두 번째 턴
+  });
+
+  test('AI 탭을 보는 중에 요청이 와도 안내가 맞다', async () => {
+    h = await new Harness().start();
+    await h.startProxy();
+    await h.tab('aiflow').click();
+    await expect(h.page.locator('.aiflow-none')).toBeVisible();
+    await h.send(MAIN[0]);
+    await expect(h.page.locator('.aiflow-none')).toHaveCount(0);
+    await expect(h.page.locator('.aiflow-btn-primary')).toBeDisabled();
   });
 
   test('영어 화면의 오류는 영어로 나온다', async () => {

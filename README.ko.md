@@ -122,7 +122,7 @@ git clone https://github.com/kangraemin/claude-inspector.git
 cd claude-inspector
 npm install
 npm start            # 앱 실행
-npm run test:unit    # 파서 테스트 21개 (Node 테스트 러너)
+npm run test:unit    # 해석, 프롬프트, 가격 계산 테스트 (Node 테스트 러너)
 npm run test:e2e     # 진짜 앱을 띄워 눌러 보는 Playwright 테스트
 ```
 

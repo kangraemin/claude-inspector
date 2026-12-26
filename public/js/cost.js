@@ -4,7 +4,7 @@ import { esc, onAction } from './dom.js';
 import { byteLength, estimateTokens, formatTokens } from './format.js';
 import { t } from './i18n.js';
 import { PRICING_DATE, costOf } from './pricing.js';
-import { selectedEntry } from './state.js';
+import { state } from './state.js';
 
 const PRICING_URL = 'https://platform.claude.com/docs/en/about-claude/pricing';
 const LINES = [
@@ -96,11 +96,11 @@ onAction({
     if (event.target.closest('.token-popover')) return;
     const open = pill.querySelector('.token-popover');
     if (open) { open.remove(); return; }
-    const entry = selectedEntry();
-    if (entry) pill.insertAdjacentHTML('beforeend', popoverHtml(entry, costSummary(entry)));
+    const entry = state.selected;
+    pill.insertAdjacentHTML('beforeend', popoverHtml(entry, costSummary(entry)));
   },
   copyCost(button) {
-    const entry = selectedEntry();
-    if (entry) copyFrom(button, costText(entry, costSummary(entry)), t('token.copied'), () => t('token.copyBtn'));
+    const entry = state.selected;
+    copyFrom(button, costText(entry, costSummary(entry)), t('token.copied'), () => t('token.copyBtn'));
   },
 });

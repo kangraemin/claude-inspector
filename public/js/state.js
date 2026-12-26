@@ -3,7 +3,7 @@ export const MAX_CAPTURES = 50;
 
 export const state = {
   captures: [], // 최신이 앞
-  selectedId: null,
+  selected: null, // 보고 있는 캡처. 목록에서 밀려나도 계속 볼 수 있다
   tab: 'request',
   search: '',
   chip: null, // 고른 구조 칩의 key
@@ -11,4 +11,3 @@ export const state = {
 };
 
 export const captureById = (id) => state.captures.find((entry) => entry.id === id);
-export const selectedEntry = () => captureById(state.selectedId);

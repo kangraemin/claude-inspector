@@ -1,7 +1,7 @@
 // 가운데 줄의 캡처 목록. 누르면 무엇을 할지는 탭에 따라 다르다(open = 보기, pick = 분석에 고르기).
 import { $, esc } from './dom.js';
 import { currentLocale, t } from './i18n.js';
-import { MAX_CAPTURES, state } from './state.js';
+import { MAX_CAPTURES, captureById, state } from './state.js';
 
 const SESSION_COLORS = ['var(--blue)', 'var(--green)', 'var(--orange)', 'var(--purple)', 'var(--cyan)', 'var(--yellow)'];
 const sessionColors = new Map();
@@ -22,7 +22,7 @@ function statusHtml({ response }) {
 
 function rowHtml(entry, picking) {
   const picked = picking && state.picked.has(entry.id);
-  const classes = ['prx-entry', entry.id === state.selectedId && 'selected', picked && 'aiflow-checked'].filter(Boolean).join(' ');
+  const classes = ['prx-entry', entry === state.selected && 'selected', picked && 'aiflow-checked'].filter(Boolean).join(' ');
   const checkbox = picking ? `<input type="checkbox" class="aiflow-check" data-action="pickOne" data-id="${entry.id}"${picked ? ' checked' : ''}>` : '';
   const model = entry.body?.model ? `<div class="prx-model">${esc(entry.body.model)}</div>` : '';
   return `<div class="${classes}" data-action="${picking ? 'pick' : 'open'}" data-id="${entry.id}" style="border-left:3px solid ${colorOf(entry.sessionId)}">
@@ -67,7 +67,7 @@ export function addRequest(entry) {
 
 /** 이미 목록에서 밀려난 요청의 응답이면 null을 돌려준다. */
 export function addResponse(response) {
-  const entry = state.captures.find((e) => e.id === response.id);
+  const entry = captureById(response.id) || (state.selected?.id === response.id && state.selected);
   if (!entry) return null;
   entry.response = response;
   renderListSoon();
@@ -76,7 +76,7 @@ export function addResponse(response) {
 
 export function clearList() {
   state.captures = [];
-  state.selectedId = null;
+  state.selected = null;
   state.picked.clear();
   sessionColors.clear();
   renderList();

@@ -83,6 +83,11 @@ export function renderAi() {
   }
 }
 
+/** 고를 요청이 생기거나 고른 요청이 밀려나면 안내가 달라진다. */
+export function requestArrived() {
+  if (ai.status === 'ready') renderAi();
+}
+
 async function analyze() {
   const captures = state.picked.size ? pickedCaptures() : ai.captures;
   if (!captures.length) return;

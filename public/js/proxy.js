@@ -1,4 +1,5 @@
 // 왼쪽 줄: 프록시 켜고 끄기, 실행 명령.
+import { requestArrived } from './ai-flow.js';
 import { addRequest, addResponse } from './capture-list.js';
 import { copyFrom } from './clipboard.js';
 import { responseArrived } from './detail.js';
@@ -57,7 +58,10 @@ async function toggle() {
 
 /** 화면을 새로고침해도 켜진 프록시를 이어받는다. */
 export async function initProxy() {
-  api.onProxyRequest(addRequest);
+  api.onProxyRequest((entry) => {
+    addRequest(entry);
+    requestArrived();
+  });
   api.onProxyResponse((response) => {
     const entry = addResponse(response);
     if (entry) responseArrived(entry);
