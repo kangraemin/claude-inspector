@@ -184,7 +184,7 @@ body.darwin .header { padding-left: 76px; }
 .prx-model { font-size: 10px; color: var(--dim); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prx-ts { font-size: 10px; color: var(--dim); opacity: .6; flex-shrink: 0; margin-left: 6px; }
 .dtabs {
-  display: flex; gap: 4px; padding: 7px 12px;
+  display: flex; flex-wrap: wrap; gap: 4px; padding: 7px 12px;
   border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0;
 }
 .dtab {
@@ -629,3 +629,80 @@ mark.search-hl.current { background: rgba(255,152,0,.7); }
 .md-item > span:first-child { color: var(--dim); flex-shrink: 0; }
 .md-item.md-nested, .md-nested { margin: 2px 0; padding-left: 28px; gap: 6px; }
 .md-gap { margin: 10px 0; }
+
+/* ── 목록 위 단추 ── */
+.list-tools { display: flex; gap: 6px; padding: 7px 13px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.list-tools .copy-small { flex: 1; }
+.prx-file { font-size: 10px; margin-right: 5px; flex-shrink: 0; }
+
+/* ── Size, Tool Flow, Compare가 함께 쓰는 머리글 ── */
+.view-head { display: flex; flex-direction: column; gap: 4px; }
+.view-title { font-size: 14px; font-weight: 700; }
+.view-sub { font-size: 12px; color: var(--dim); line-height: 1.6; }
+.analysis-view summary { cursor: pointer; list-style: none; }
+.analysis-view summary::-webkit-details-marker { display: none; }
+.analysis-view > * { flex-shrink: 0; }
+
+/* ── Size ── */
+.kind-system { --kind: var(--blue); }
+.kind-tools { --kind: var(--yellow); }
+.kind-mcpTools { --kind: var(--cyan); }
+.kind-injected { --kind: var(--green); }
+.kind-user { --kind: var(--purple); }
+.kind-answer { --kind: var(--orange); }
+.kind-toolCall { --kind: var(--red); }
+.kind-toolResult { --kind: #9cb4d8; }
+.kind-image { --kind: #b5a48b; }
+.kind-other { --kind: #6b6b6b; }
+.size-stack { display: flex; gap: 2px; height: 22px; border-radius: 4px; overflow: hidden; }
+.size-stack span { background: var(--kind); flex-basis: 0; min-width: 1px; }
+.size-row { border-bottom: 1px solid var(--border); }
+.size-row summary { display: grid; grid-template-columns: 200px 1fr 44px 84px; gap: 10px; align-items: center; padding: 8px 4px; font-size: 12px; }
+.size-row summary:hover { background: var(--surface2); }
+.size-count { color: var(--dim); font-size: 10px; font-family: var(--mono); }
+.size-track { height: 8px; }
+.size-fill { display: block; height: 100%; min-width: 2px; background: var(--kind); border-radius: 2px; }
+.size-share { text-align: right; font-family: var(--mono); }
+.size-tokens { text-align: right; font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.size-items { padding: 2px 4px 10px 14px; }
+.size-item { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; font-size: 11px; font-family: var(--mono); color: var(--dim); }
+.size-item-name { color: var(--text); word-break: break-all; }
+
+/* ── Tool Flow ── */
+.flow-steps { display: flex; flex-direction: column; gap: 10px; }
+.flow-step { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+.flow-step.user { background: rgba(86,156,214,.08); }
+.flow-step.now { border-color: rgba(78,201,176,.5); }
+.flow-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 700; }
+.flow-tag { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; background: var(--surface2); color: var(--dim); white-space: nowrap; }
+.flow-tag.ok, .flow-tag.new { color: var(--green); background: rgba(78,201,176,.12); }
+.flow-tag.bad { color: var(--red); background: rgba(244,135,113,.12); }
+.flow-tag.wait { color: var(--yellow); background: rgba(220,220,170,.1); }
+.flow-text { white-space: pre-wrap; word-break: break-word; line-height: 1.6; max-height: 220px; overflow-y: auto; }
+.flow-call { background: var(--surface); border-radius: 5px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.flow-call summary, div.flow-result { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.flow-call .analysis-block { margin: 6px 0; }
+.flow-tool { font-family: var(--mono); font-weight: 700; color: var(--orange); }
+.flow-arrow { color: var(--dim); }
+.flow-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 11px; color: var(--dim); }
+
+/* ── Compare ── */
+.compare-pick { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+.compare-pick select { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 5px 8px; font-size: 12px; }
+.diff-group { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.diff-delta { font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--dim); }
+.diff-head { display: flex; align-items: center; gap: 8px; font-size: 11px; margin: 4px 0; }
+.diff-label { font-family: var(--mono); word-break: break-all; }
+.diff-kind { color: var(--dim); margin-left: auto; white-space: nowrap; }
+.diff-badge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+.diff-badge.added { color: var(--green); background: rgba(78,201,176,.15); }
+.diff-badge.removed { color: var(--red); background: rgba(244,135,113,.15); }
+.diff-badge.changed { color: var(--yellow); background: rgba(220,220,170,.12); }
+.diff-change.added .analysis-block { background: rgba(78,201,176,.08); border-color: rgba(78,201,176,.3); }
+.diff-change.removed .analysis-block { background: rgba(244,135,113,.08); border-color: rgba(244,135,113,.3); }
+.diff-lines { max-height: 360px; }
+.diff-line { padding-left: 16px; position: relative; min-height: 1.6em; }
+.diff-line.added { background: rgba(78,201,176,.14); }
+.diff-line.removed { background: rgba(244,135,113,.14); }
+.diff-mark { position: absolute; left: 3px; color: var(--dim); user-select: none; }
+.diff-skip { color: var(--dim); padding-left: 16px; }

@@ -12,9 +12,10 @@ function colorOf(sessionId) {
   return sessionColors.get(sessionId);
 }
 
-const timeOf = (entry) => new Date(entry.at).toLocaleTimeString(currentLocale() === 'ko' ? 'ko-KR' : 'en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+export const timeOf = (entry) => (entry.at ? new Date(entry.at).toLocaleTimeString(currentLocale() === 'ko' ? 'ko-KR' : 'en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : entry.ts);
 
-function statusHtml({ response }) {
+function statusHtml({ response, imported }) {
+  if (!response && imported) return '<span class="prx-status">–</span>';
   if (!response) return '<span class="prx-status">…</span>';
   const ok = !response.error && response.status < 400;
   return `<span class="prx-status ${ok ? 'ok' : 'bad'}">${response.status || 'ERR'}</span>`;
@@ -28,10 +29,11 @@ function rowHtml(entry, picking) {
   return `<div class="${classes}" data-action="${picking ? 'pick' : 'open'}" data-id="${entry.id}" style="border-left:3px solid ${colorOf(entry.sessionId)}">
       <div class="prx-line">
         ${checkbox}
+        ${entry.imported ? `<span class="prx-file" title="${esc(entry.imported)}">📂</span>` : ''}
         <span class="prx-method">${esc(entry.method)}</span>
         <span class="prx-path">${esc(entry.path)}</span>
         ${statusHtml(entry)}
-        <span class="prx-ts">${timeOf(entry)}</span>
+        <span class="prx-ts">${esc(timeOf(entry))}</span>
       </div>
       ${model}
     </div>`;
@@ -61,8 +63,19 @@ function renderListSoon() {
 
 export function addRequest(entry) {
   state.captures.unshift(entry);
-  for (const old of state.captures.splice(MAX_CAPTURES)) state.picked.delete(old.id);
+  // 파일에서 연 것은 밀어내지 않는다
+  const old = state.captures.filter((each) => !each.imported)[MAX_CAPTURES];
+  if (old) {
+    state.captures.splice(state.captures.indexOf(old), 1);
+    state.picked.delete(old.id);
+  }
   renderListSoon();
+}
+
+/** 파일에서 연 캡처를 맨 위에 둔다. */
+export function addOpened(entries) {
+  state.captures.unshift(...entries);
+  renderList();
 }
 
 /** 이미 목록에서 밀려난 요청의 응답이면 null을 돌려준다. */
@@ -77,6 +90,7 @@ export function addResponse(response) {
 export function clearList() {
   state.captures = [];
   state.selected = null;
+  state.base = null;
   state.picked.clear();
   sessionColors.clear();
   renderList();

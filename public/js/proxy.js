@@ -2,6 +2,7 @@
 import { requestArrived } from './ai-flow.js';
 import { addRequest, addResponse } from './capture-list.js';
 import { copyFrom } from './clipboard.js';
+import { refreshBaseOptions } from './compare-view.js';
 import { responseArrived } from './detail.js';
 import { $, onAction } from './dom.js';
 import { t } from './i18n.js';
@@ -61,6 +62,7 @@ export async function initProxy() {
   api.onProxyRequest((entry) => {
     addRequest(entry);
     requestArrived();
+    refreshBaseOptions();
   });
   api.onProxyResponse((response) => {
     const entry = addResponse(response);

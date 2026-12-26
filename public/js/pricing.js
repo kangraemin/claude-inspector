@@ -30,12 +30,13 @@ export function priceFor(model, promptTokens) {
 
 // usage(응답의 사용량)를 줄별 금액으로 나눈다. 가격을 모르면 금액은 전부 null.
 export function costOf(model, usage) {
-  const read = usage.cache_read_input_tokens || 0;
-  const write = usage.cache_creation_input_tokens || 0;
-  const uncached = usage.input_tokens || 0;
-  const out = usage.output_tokens || 0;
+  const count = (value) => Number(value) || 0; // 열어 본 파일에는 숫자가 아닌 것도 있을 수 있다
+  const read = count(usage.cache_read_input_tokens);
+  const write = count(usage.cache_creation_input_tokens);
+  const uncached = count(usage.input_tokens);
+  const out = count(usage.output_tokens);
   const p = priceFor(model, read + write + uncached);
-  const write1h = Math.min(write, usage.cache_creation?.ephemeral_1h_input_tokens || 0);
+  const write1h = Math.min(write, count(usage.cache_creation?.ephemeral_1h_input_tokens));
   const row = (tokens, price, cost) => ({ tokens, price: p ? price : null, cost: p ? cost / 1e6 : null });
   const writeCost = p ? (write - write1h) * p.cacheWrite5m + write1h * p.cacheWrite1h : 0;
   const rows = {

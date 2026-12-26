@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   exportOne: invoke('capture-export'),
   exportSessions: invoke('capture-export-sessions'),
+  importCaptures: invoke('capture-import'),
 
   onUpdateAvailable: listen('update-available'),
   onUpdateProgress: listen('update-progress'),

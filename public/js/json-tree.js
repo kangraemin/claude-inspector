@@ -74,6 +74,7 @@ function setFolded(node, folded) {
 
 /** 접힌 가지 안에 있는 요소를 보이게 한다. */
 export function reveal(el) {
+  for (let box = el.closest('details'); box; box = box.parentElement.closest('details')) box.open = true;
   for (let node = el.closest('.jt-folded'); node; node = node.closest('.jt-folded')) setFolded(node, false);
 }
 

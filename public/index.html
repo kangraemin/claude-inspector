@@ -77,7 +77,11 @@
     <div class="panel-header">
       <span data-i18n="proxy.capturedRequests"></span>
       <span class="count" id="proxyCount">0</span>
-      <button class="copy-small push-right" id="exportBtn" data-action="saveCaptures" data-i18n-title="exporting.title">Save</button>
+    </div>
+    <div class="list-tools">
+      <button class="copy-small" id="openBtn" data-action="openCaptures" data-i18n-title="exporting.open">Open</button>
+      <button class="copy-small" id="exportBtn" data-action="saveCaptures" data-i18n-title="exporting.title">Save</button>
+      <button class="copy-small" id="shareBtn" data-action="shareCaptures" data-i18n-title="exporting.share">Share</button>
     </div>
     <div class="hist-list" id="proxyList"></div>
   </section>
@@ -88,6 +92,9 @@
       <button class="dtab active" data-action="tab" data-dtab="request">Request</button>
       <button class="dtab" data-action="tab" data-dtab="response">Response</button>
       <button class="dtab purple" data-action="tab" data-dtab="analysis">Anatomy</button>
+      <button class="dtab" data-action="tab" data-dtab="size">Size</button>
+      <button class="dtab" data-action="tab" data-dtab="flow">Tool Flow</button>
+      <button class="dtab" data-action="tab" data-dtab="compare">Compare</button>
       <button class="copy-small push-right" id="copyDetailBtn" data-action="copyDetail" data-i18n="copy.copy"></button>
     </div>
     <div id="proxyDetailView" data-layout="fixed"></div>

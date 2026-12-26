@@ -6,7 +6,7 @@ import { state } from './state.js';
 
 const TYPING_DELAY = 150;
 // 화면이 덧붙인 글자는 본문이 아니다. 긴 글의 미리보기는 본문과 겹쳐서 뺀다.
-const NOT_CONTENT = '.jt-str-preview, .jt-tag, .jt-btn, .jt-str-toggle, .jt-line-info';
+const NOT_CONTENT = '.jt-str-preview, .flow-preview, .jt-tag, .jt-btn, .jt-str-toggle, .jt-line-info';
 
 let current = -1;
 let timer = null;

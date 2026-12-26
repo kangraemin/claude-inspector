@@ -4,6 +4,7 @@ export const MAX_CAPTURES = 50;
 export const state = {
   captures: [], // 최신이 앞
   selected: null, // 보고 있는 캡처. 목록에서 밀려나도 계속 볼 수 있다
+  base: null, // Compare에서 직접 고른 이전 요청. 없으면 같은 대화의 바로 앞 요청과 비교한다
   tab: 'request',
   search: '',
   chip: null, // 고른 구조 칩의 key

@@ -1,4 +1,4 @@
-// 캡처를 JSON 파일로 저장한다.
+// 캡처를 JSON 파일로 저장하고, 저장한 파일을 다시 읽는다.
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { dialog } = require('electron');
@@ -24,9 +24,19 @@ async function saveSessions(_event, { title, files }) {
   return { saved: true, dir, count: files.length };
 }
 
+/** 내용이 맞는지는 화면이 확인한다. */
+async function readFiles(_event, { title }) {
+  const { filePaths, canceled } = await dialog.showOpenDialog({ title, properties: ['openFile', 'multiSelections'], filters: [{ name: 'JSON', extensions: ['json'] }] });
+  if (canceled || !filePaths.length) return [];
+  const files = await Promise.all(filePaths.map(async (file) => ({ name: path.basename(file), text: await fs.readFile(file, 'utf8') })));
+  analytics.trackEvent('capture_imported', { count: files.length });
+  return files;
+}
+
 function register(ipcMain) {
   ipcMain.handle('capture-export', saveOne);
   ipcMain.handle('capture-export-sessions', saveSessions);
+  ipcMain.handle('capture-import', readFiles);
 }
 
 module.exports = { register };
