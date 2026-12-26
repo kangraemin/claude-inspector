@@ -23,9 +23,8 @@
     },
     "files": [
       "main.js",
-      "sse.js",
       "preload.js",
-      "analytics.js",
+      "main/**",
       "analytics-config.json",
       "public/**",
       "assets/icon.png",

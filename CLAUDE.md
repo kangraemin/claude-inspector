@@ -8,9 +8,10 @@
 
 ## proxyDetailView 구조
 
-- `#proxyDetailView`는 inline style로 `flex:1;overflow:hidden;display:flex;flex-direction:column` 지정됨
-- **Messages 탭**: `container.style.cssText`로 `display:block;overflow-y:auto`로 전체 전환 (부분 override 불가)
-- **다른 탭 전환 시**: `cssText`로 원래 flex 스타일 복원
+- 배치는 `style.css`에 있고, `renderDetail`과 `renderAi`가 `data-layout` 값만 바꾼다. JS로 inline style을 쓰지 않는다.
+- `fixed`: Request·Response·Anatomy. 틀은 고정하고 안쪽 본문만 스크롤한다.
+- `scroll`: AI 준비·분석 중·오류. 가운데 정렬.
+- `block`: AI 결과. 통째로 스크롤한다.
 
 <!-- ai-bouncer:start -->
 ## ai-bouncer

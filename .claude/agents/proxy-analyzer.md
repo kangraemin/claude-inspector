@@ -8,11 +8,11 @@ description: >
 # Proxy Analyzer
 
 ## 역할
-`main.js`의 프록시 서버 로직과 `public/index.html`의 메커니즘 파싱 로직을 분석/검증한다.
+`main/proxy.js`의 프록시 서버 로직과 `public/js/mechanisms.js`의 메커니즘 파싱 로직을 분석/검증한다.
 
 ## 시작 시 필수
-1. `public/index.html`에서 `parseClaudeMdSections`, `parseUserText`, `detectMechanisms` 함수 읽기
-2. `main.js`에서 프록시 서버 및 IPC 핸들러 읽기
+1. `public/js/mechanisms.js`에서 `parseClaudeMdSections`, `detectMechanisms` 함수 읽기
+2. `main/proxy.js`, `main/sse.js`, `main/session.js` 읽기
 
 ---
 
@@ -23,7 +23,7 @@ description: >
 - 기대 출력: `{ label, path, content, cls, scope }` 배열
 - 핵심 regex: `/Contents of (.+?) \((.+?)\):\n\n([\s\S]*?)(?=\n\nContents of |\s*$)/g`
 - Global 판별: `desc`에 "global" 또는 "private global" 포함 여부
-- **unit test**: `npm run test:unit` 으로 13개 케이스 검증 가능
+- **unit test**: `npm run test:unit` 으로 검증
 
 ### detectMechanisms 검증
 - CLAUDE.md: `<system-reminder>` 태그 존재 여부
@@ -46,14 +46,14 @@ description: >
 | 2 | **Data Issue** | system-reminder 실제 포맷 vs regex 기대 포맷 불일치, 줄바꿈 차이(`\n` vs `\r\n`) |
 | 3 | **State Problem** | `found.claudeMd` 첫 번째 match만 저장하는 로직, 탭 필터 상태 오염 |
 | 4 | **Integration** | Electron IPC 응답 타이밍, proxy SSE 스트림 파싱 오류 |
-| 5 | **Resource** | 112KB HTML parse 성능, 매우 긴 system-reminder로 인한 regex 백트래킹 |
+| 5 | **Resource** | 매우 긴 system-reminder로 인한 regex 백트래킹 |
 | 6 | **Environment** | 실제 Claude Code 트래픽 포맷 vs 시뮬레이터 포맷 차이 |
 
 ### 증거 수집 기준
 
 | 증거 유형 | 강도 | 예시 |
 |---------|------|------|
-| **직접** | 강 | `index.html:1692`의 regex가 실제 포맷 `:\n#` (빈 줄 없음)과 불일치 |
+| **직접** | 강 | `parseClaudeMdSections`의 regex가 실제 포맷 `:\n#` (빈 줄 없음)과 불일치 |
 | **상관** | 중 | 시뮬레이터에선 분리되는데 실제 트래픽에선 안 됨 |
 | **증언** | 약 | "내 로컬에선 됨" |
 | **부재** | 가변 | 빈 줄 `\n\n` 없는 섹션 헤더가 없음 |
@@ -92,7 +92,7 @@ let m; while ((m = re.exec(inner)) !== null) console.log(m[1], m[2].slice(0,30))
 
 ## unit test 실행
 ```bash
-npm run test:unit   # parseClaudeMdSections 13개 케이스 검증
+npm run test:unit   # tests/unit/mechanisms.test.mjs 등
 ```
 
 ### 수정 후 검증 체크리스트

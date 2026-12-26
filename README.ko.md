@@ -79,13 +79,13 @@ JSON 원문만 봐서는 왜 그런 요청이 나갔는지 알기 어려워요. 
 
 ## 코드에서 볼 만한 곳
 
-**스트리밍을 막지 않고 엿보기.** Claude Code는 답이 조각조각 바로 오기를 기대해요. 프록시는 조각이 도착하는 대로 넘기면서 사본을 모으고, 스트림이 끝난 뒤에 서버 전송 이벤트(SSE)를 메시지 하나로 조립해요. [main.js](main.js)의 `proxy-start`, `parseSseStream`에 있어요.
+**스트리밍을 막지 않고 엿보기.** Claude Code는 답이 조각조각 바로 오기를 기대해요. 프록시는 조각이 도착하는 대로 넘기면서 사본을 모으고, 스트림이 끝난 뒤에 서버 전송 이벤트(SSE)를 메시지 하나로 조립해요. [main/proxy.js](main/proxy.js)와 [main/sse.js](main/sse.js)에 있어요.
 
-**글 한 덩어리를 이름표 붙은 조각으로.** CLAUDE.md, 규칙, 메모리는 `<system-reminder>` 블록 안의 글로 들어와요. 앱은 `Contents of <경로> (<설명>):` 머리말을 기준으로 나누고 전역, 로컬, 규칙, 메모리로 구분해요. 칩을 누르면 JSON에서 그 줄을 펼쳐 줘요. [public/index.html](public/index.html)의 `parseClaudeMdSections`, `highlightMechInJsonTree`에 있어요.
+**글 한 덩어리를 이름표 붙은 조각으로.** CLAUDE.md, 규칙, 메모리는 `<system-reminder>` 블록 안의 글로 들어와요. 앱은 `Contents of <경로> (<설명>):` 머리말을 기준으로 나누고 전역, 로컬, 규칙, 메모리로 구분해요. 칩을 누르면 JSON에서 그 줄을 펼쳐 줘요. [public/js/mechanisms.js](public/js/mechanisms.js)와 [public/js/chips.js](public/js/chips.js)에 있어요.
 
-**세션 ID 없이 세션 구분하기.** 메시지가 둘 이상인 요청에서 첫 사용자 메시지를 꺼내 Claude Code가 끼워 넣은 글을 지우고, 앞 200자로 해시(짧은 식별값)를 만들어요. 값이 같은 요청은 같은 색으로 묶여요. [main.js](main.js)의 `sessionId`에 있어요.
+**세션 ID 없이 세션 구분하기.** 메시지가 둘 이상인 요청에서 첫 사용자 메시지를 꺼내 Claude Code가 끼워 넣은 글을 지우고, 앞 200자로 해시(짧은 식별값)를 만들어요. 값이 같은 요청은 같은 색으로 묶여요. [main/session.js](main/session.js)에 있어요.
 
-**세션 전체를 프롬프트 하나에 담기.** 요청마다 앞 내용이 반복돼요. 그래서 분석 전에 오래된 순서로 정렬하고, 이전 메인 요청에 없던 도구와 동작만 적어요. [public/index.html](public/index.html)의 `buildCaptureSummaries`에 있어요.
+**세션 전체를 프롬프트 하나에 담기.** 요청마다 앞 내용이 반복돼요. 그래서 분석 전에 오래된 순서로 정렬하고, 이전 메인 요청에 없던 도구와 동작만 적어요. [public/js/prompts.js](public/js/prompts.js)의 `summarizeCaptures`에 있어요.
 
 ## 배울 수 있는 것들
 
@@ -105,7 +105,7 @@ Claude Code는 자주 바뀌어요. 정해진 숫자보다 직접 캡처한 결�
 - 캡처는 최근 50개만 메모리에 있고, Save를 눌러야 파일로 남아요. 저장한 파일에는 프롬프트 전체가 들어 있으니 공유하기 전에 확인하세요.
 - **AI Analysis는 내 CLI를 거쳐 Claude로 데이터를 보내요.** 줄인 요청 요약과, 조언을 만들 때는 지침 파일 전문이 포함돼요.
 - 앱 실행, 탭 열람, 캡처한 요청의 모델 이름 같은 사용 기록을 Google Analytics로 보내요. ID는 실행할 때마다 새로 만드는 임의 값이고 프롬프트와 응답 글은 보내지 않아요. 앱 안에 끄는 기능은 없어요. 소스에서 직접 빌드하거나 실행한 앱은 `GA4_MEASUREMENT_ID`와 `GA4_API_SECRET`을 넣지 않으면 아무것도 보내지 않아요.
-- highlight.js와 Mermaid는 공개 CDN에서, 팁 문구는 GitHub에서 불러와요.
+- 팁 문구는 GitHub에서 불러와요. Mermaid는 분석이 흐름도를 처음 그릴 때 공개 CDN에서 불러와요.
 
 ## 알려진 한계
 
@@ -123,17 +123,17 @@ cd claude-inspector
 npm install
 npm start            # 앱 실행
 npm run test:unit    # 파서 테스트 21개 (Node 테스트 러너)
-npm run test:e2e     # Electron 앱을 띄우는 Playwright 테스트
+npm run test:e2e     # 진짜 앱을 띄워 눌러 보는 Playwright 테스트
 ```
 
-단위 테스트는 파싱 함수의 복사본을 검사해요. 파서를 고치면 양쪽을 같이 고쳐야 해요.
+E2E 테스트는 가짜 API 서버와 가짜 `claude`를 써서 돌려도 비용이 들지 않아요.
 
 | 경로 | 역할 |
 |---|---|
-| `main.js` | 프록시, 스트림 조립, `claude -p` 호출, 내보내기 |
-| `public/index.html` | 화면 전체. 프레임워크와 번들러 없는 순수 JavaScript |
-| `preload.js` | 둘을 잇는 다리 |
-| `analytics.js` | 사용 기록 전송 |
+| `main.js` | 앱을 켜고 끄기 |
+| `main/` | 프록시, 스트림 조립, `claude -p` 호출, 내보내기, 업데이트, 사용 기록 |
+| `preload.js` | `main/`과 화면을 잇는 다리 |
+| `public/` | 화면. `index.html`, `style.css`, `js/`의 순수 JavaScript 모듈. 프레임워크와 번들러 없음 |
 | `tests/` | 단위 테스트와 E2E 테스트 |
 
 ## 라이선스

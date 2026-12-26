@@ -1,30 +1,37 @@
-try { require('@sentry/electron/renderer').init(); } catch {}
-
 const { contextBridge, ipcRenderer } = require('electron');
+
+const invoke = (channel) => (data) => ipcRenderer.invoke(channel, data);
+
+/** 듣기 시작하고, 그만 듣는 함수를 돌려준다. */
+const listen = (channel) => (callback) => {
+  const handler = (_event, data) => callback(data);
+  ipcRenderer.on(channel, handler);
+  return () => ipcRenderer.removeListener(channel, handler);
+};
 
 contextBridge.exposeInMainWorld('electronAPI', {
   platform: process.platform,
-  proxyStart: (port) => ipcRenderer.invoke('proxy-start', port),
-  proxyStop: () => ipcRenderer.invoke('proxy-stop'),
-  proxyStatus: () => ipcRenderer.invoke('proxy-status'),
-  onProxyRequest: (cb) => ipcRenderer.on('proxy-request', (_, data) => cb(data)),
-  onProxyResponse: (cb) => ipcRenderer.on('proxy-response', (_, data) => cb(data)),
-  aiflowAnalyze: (data) => ipcRenderer.invoke('aiflow-analyze', data),
-  aiflowAnalyzeCancel: () => ipcRenderer.invoke('aiflow-analyze-cancel'),
-  onAiflowProgress: (cb) => ipcRenderer.on('aiflow-progress', (_, data) => cb(data)),
-  offAiflowProgress: () => ipcRenderer.removeAllListeners('aiflow-progress'),
-  aiflowChat: (data) => ipcRenderer.invoke('aiflow-chat', data),
-  onAiflowChatChunk: (cb) => ipcRenderer.on('aiflow-chat-chunk', (_, data) => cb(data)),
-  offAiflowChatChunk: () => ipcRenderer.removeAllListeners('aiflow-chat-chunk'),
-  exportCaptures: (data) => ipcRenderer.invoke('capture-export', data),
-  exportCaptureSessions: (sessions) => ipcRenderer.invoke('capture-export-sessions', sessions),
-  offProxy: () => {
-    ipcRenderer.removeAllListeners('proxy-request');
-    ipcRenderer.removeAllListeners('proxy-response');
-  },
-  onUpdateAvailable: (cb) => ipcRenderer.on('update-available', (_, data) => cb(data)),
-  onUpdateProgress: (cb) => ipcRenderer.on('update-progress', (_, data) => cb(data)),
-  onUpdateDownloaded: (cb) => ipcRenderer.on('update-downloaded', (_, data) => cb(data)),
-  installUpdate: () => ipcRenderer.invoke('update-install'),
+
+  proxyStart: invoke('proxy-start'),
+  proxyStop: invoke('proxy-stop'),
+  proxyStatus: invoke('proxy-status'),
+  onProxyRequest: listen('proxy-request'),
+  onProxyResponse: listen('proxy-response'),
+
+  analyze: invoke('aiflow-analyze'),
+  cancelAnalyze: invoke('aiflow-analyze-cancel'),
+  onAnalyzeProgress: listen('aiflow-progress'),
+  chat: invoke('aiflow-chat'),
+  cancelChat: invoke('aiflow-chat-cancel'),
+  onChatChunk: listen('aiflow-chat-chunk'),
+
+  exportOne: invoke('capture-export'),
+  exportSessions: invoke('capture-export-sessions'),
+
+  onUpdateAvailable: listen('update-available'),
+  onUpdateProgress: listen('update-progress'),
+  onUpdateDownloaded: listen('update-downloaded'),
+  installUpdate: invoke('update-install'),
+
   trackEvent: (name, params) => ipcRenderer.send('analytics-track', name, params),
 });

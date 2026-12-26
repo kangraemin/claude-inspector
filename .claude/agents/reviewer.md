@@ -38,8 +38,8 @@ description: >
 
 ### 이 프로젝트 특수 체크포인트
 
-**public/index.html 변경 시:**
-- `parseClaudeMdSections`, `parseUserText`, `detectMechanisms` 로직 변경 → `tests/unit/parse.test.mjs`와 동기화 여부 확인
+**public/ 변경 시:**
+- `public/js/mechanisms.js` 로직 변경 → `tests/unit/mechanisms.test.mjs`에 해당 케이스가 있는지 확인
 - `#proxyDetailView` 관련 CSS 변경 → CLAUDE.md proxyDetailView 구조 준수 여부
 - 이벤트 핸들러 추가 시 → 중복 등록 방지 처리 여부
 

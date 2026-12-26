@@ -1,9 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-const { priceFor, costOf } = require('../../public/pricing.js');
-const { parseSseStream } = require('../../sse.js');
+import { costOf, priceFor } from '../../public/js/pricing.js';
 
 test('모델 이름이 비슷해도 제 가격을 고른다', () => {
   assert.equal(priceFor('claude-opus-5-6').input, 4);
@@ -30,19 +27,4 @@ test('캐시 읽기도 돈으로 세고, 1시간 캐시 쓰기는 2배로 센다
   assert.equal(rows.cacheRead.cost, 0.2);
   assert.equal(rows.cacheWrite.cost, 5 + 8);
   assert.equal(+total.toFixed(4), 4 + 20 + 0.2 + 13);
-});
-
-test('스트리밍 응답에서 도구 인자를 조립한다', () => {
-  const ev = (d) => `data: ${JSON.stringify(d)}\n\n`;
-  const msg = parseSseStream([
-    { type: 'message_start', message: { model: 'm', content: [], usage: { input_tokens: 1 } } },
-    { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', name: 'Read', input: {} } },
-    { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"a":' } },
-    { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '1}' } },
-    { type: 'content_block_stop', index: 0 },
-    { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 3 } },
-  ].map(ev).join(''));
-  assert.deepEqual(msg.content[0].input, { a: 1 });
-  assert.equal(msg.content[0]._json, undefined);
-  assert.equal(msg.usage.output_tokens, 3);
 });

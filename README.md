@@ -77,13 +77,13 @@ This needs the `claude` command installed and signed in, and it uses your own Cl
 
 ## Worth a look in the code
 
-**Watching a stream without holding it up.** Claude Code expects the answer to stream. The proxy writes each chunk to the client as it arrives, keeps a copy, and only after the stream ends rebuilds the message from its server-sent events. See `proxy-start` and `parseSseStream` in [main.js](main.js).
+**Watching a stream without holding it up.** Claude Code expects the answer to stream. The proxy writes each chunk to the client as it arrives, keeps a copy, and only after the stream ends rebuilds the message from its server-sent events. See [main/proxy.js](main/proxy.js) and [main/sse.js](main/sse.js).
 
-**Turning one blob of text into labelled parts.** CLAUDE.md files, rules and memory arrive as text inside `<system-reminder>` blocks. The app splits them on their `Contents of <path> (<description>):` headers and labels each as global, local, rule or memory. Clicking a chip opens the JSON tree at those lines. See `parseClaudeMdSections` and `highlightMechInJsonTree` in [public/index.html](public/index.html).
+**Turning one blob of text into labelled parts.** CLAUDE.md files, rules and memory arrive as text inside `<system-reminder>` blocks. The app splits them on their `Contents of <path> (<description>):` headers and labels each as global, local, rule or memory. Clicking a chip opens the JSON tree at those lines. See [public/js/mechanisms.js](public/js/mechanisms.js) and [public/js/chips.js](public/js/chips.js).
 
-**Telling sessions apart without a session ID.** For requests with more than one message, the app takes the first user message, removes text Claude Code injected, and hashes the first 200 characters. Requests with the same hash get the same colour. See `sessionId` in [main.js](main.js).
+**Telling sessions apart without a session ID.** For requests with more than one message, the app takes the first user message, removes text Claude Code injected, and hashes the first 200 characters. Requests with the same hash get the same colour. See [main/session.js](main/session.js).
 
-**Fitting a session into one prompt.** Each request repeats the ones before it. Before analysis the app orders captures oldest first and lists only the tools and mechanisms that are new since the previous main request. See `buildCaptureSummaries` in [public/index.html](public/index.html).
+**Fitting a session into one prompt.** Each request repeats the ones before it. Before analysis the app orders captures oldest first and lists only the tools and mechanisms that are new since the previous main request. See `summarizeCaptures` in [public/js/prompts.js](public/js/prompts.js).
 
 ## What You'll Learn
 
@@ -103,7 +103,7 @@ Claude Code changes often, so trust your own capture over any fixed number.
 - Captures stay in memory, the latest 50, unless you press Save. Saved files contain your full prompts, so check them before sharing.
 - **AI Analysis sends data to Claude** through your CLI: shortened request summaries and, for the trimming advice, the full text of the instruction files it found.
 - The app sends usage events to Google Analytics, such as app opened, tab viewed, and the model name of a captured request, under a random ID that is new on each launch. Prompt and response text is not included. There is no off switch in the app. A copy you build or run from source sends nothing unless you set your own `GA4_MEASUREMENT_ID` and `GA4_API_SECRET`.
-- It loads highlight.js and Mermaid from public CDNs, and its tips from GitHub.
+- It loads its tips from GitHub, and Mermaid from a public CDN the first time an analysis draws a flow chart.
 
 ## Known limits
 
@@ -120,18 +120,18 @@ git clone https://github.com/kangraemin/claude-inspector.git
 cd claude-inspector
 npm install
 npm start            # run the app
-npm run test:unit    # 21 parser tests (Node test runner)
-npm run test:e2e     # Playwright tests that launch the Electron app
+npm run test:unit    # parsing, prompts and pricing (Node test runner)
+npm run test:e2e     # clicks through the real app with Playwright
 ```
 
-The unit tests check copies of the parsing functions, so update both when you change a parser.
+The end-to-end tests use a fake API server and a fake `claude`, so they cost nothing to run.
 
 | Path | Role |
 |---|---|
-| `main.js` | Proxy, stream rebuilding, `claude -p` calls, export |
-| `public/index.html` | The whole interface in plain JavaScript, no framework or bundler |
-| `preload.js` | The bridge between the two |
-| `analytics.js` | Usage events |
+| `main.js` | App start and shutdown |
+| `main/` | Proxy, stream rebuilding, `claude -p` calls, export, updates, usage events |
+| `preload.js` | The bridge between `main/` and the interface |
+| `public/` | The interface: `index.html`, `style.css` and plain JavaScript modules in `js/`, no framework or bundler |
 | `tests/` | Unit and end-to-end tests |
 
 ## License
