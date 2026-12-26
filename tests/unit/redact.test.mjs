@@ -12,7 +12,7 @@ test('사용자 이름을 경로와 그 밖의 자리에서 가린다', () => {
 });
 
 test('짧은 이름이 다른 낱말 속에 있으면 두고, 뼈대에 쓰는 낱말은 경로에서만 가린다', () => {
-  assert.equal(clean('/Users/ram/x program ram'), '/Users/user/x program user');
+  assert.equal(clean('/Users/gram/x program gram'), '/Users/user/x program user');
   const [entry] = redact([{ body: { model: 'claude-opus-5-6', messages: [{ role: 'user', content: '/home/claude/x' }] } }]);
   assert.equal(entry.body.model, 'claude-opus-5-6');
   assert.equal(entry.body.messages[0].content, '/home/user/x');
