@@ -36,6 +36,7 @@ export class Harness {
   pageErrors: string[] = [];
   dialogs: string[] = [];
   held: http.ServerResponse[] = [];
+  private receiving: Response[] = []; // 놓으면 메모리를 정리할 때 연결이 끊긴다
   upstreamAborted = 0;
   upstreamHeaders: http.IncomingHttpHeaders[] = [];
   private replies = new Map<string, Scenario['reply']>();
@@ -136,7 +137,9 @@ export class Harness {
     const res = await fetch(`http://127.0.0.1:${await this.port()}/v1/messages?beta=true`, {
       method: 'POST', body, signal, headers: { 'content-type': 'application/json', authorization: 'Bearer test', ...headers },
     });
-    return s.reply.hold ? '' : res.text();
+    if (!s.reply.hold) return res.text();
+    this.receiving.push(res);
+    return '';
   }
 
   async sendAll(list: Scenario[]) {
