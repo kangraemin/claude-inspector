@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// 가짜 claude. 받은 프롬프트를 파일로 남기고 정해진 답을 낸다. 진짜 호출은 0번이다.
+const fs = require('node:fs');
+const path = require('node:path');
+
+const dir = process.env.FAKE_CLAUDE_DIR;
+const read = (name) => { try { return fs.readFileSync(path.join(dir, name), 'utf8').trim(); } catch { return ''; } };
+const prompt = fs.readFileSync(0, 'utf8');
+const kind = prompt.startsWith('You are analyzing') ? 'analysis'
+  : prompt.startsWith('Analyze this') ? 'optimization' : 'chat';
+fs.appendFileSync(path.join(dir, 'calls.jsonl'), JSON.stringify({ kind, pid: process.pid, args: process.argv.slice(2), prompt }) + '\n');
+
+const ANSWERS = {
+  analysis: `---
+STEP 1: 문서 찾기 <첫 단계>
+[Request #1, Request #2]
+HIGHLIGHT: mcp__context7__query-docs
+Claude가 "ToolSearch"로 스키마를 불러왔다.
+
+STEP 2: sub-agent 실행
+[Request #3]
+HIGHLIGHT: none
+sub-agent 하나를 띄웠다.
+---
+MERMAID:
+graph TD
+    A["User asks"] --> B["ToolSearch: fetch"]
+    B --> C["Answer"]
+---
+`,
+  optimization: '## 조언\n- **CLAUDE.md** 줄이기\n- `rules` 합치기\n\n| 파일 | 크기 |\n|---|---|\n| <b>a.md</b> | 10 |\n',
+  chat: '두 번째 요청에서 **MCP**를 불렀어요.\n- 하나\n- 둘',
+};
+
+const mode = read(`mode-${kind}`) || read('mode');
+if (mode === 'fail') process.exit(3);
+if (mode === 'empty') process.exit(0);
+if (mode === 'slow') {
+  process.stdout.write('부분 답');
+  setTimeout(() => process.exit(0), 60_000);
+} else {
+  setTimeout(() => process.stdout.write(ANSWERS[kind]), 400);
+}

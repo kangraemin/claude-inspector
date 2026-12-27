@@ -2,7 +2,7 @@ const https = require('node:https');
 const { randomUUID } = require('node:crypto');
 
 // 전송 키는 코드에 두지 않는다. 환경변수(.env) 또는 빌드 때 만드는 analytics-config.json(git 제외)에서 읽고, 없으면 보내지 않는다.
-function loadConfig(env = process.env, readFile = () => require('./analytics-config.json')) {
+function loadConfig(env = process.env, readFile = () => require('../analytics-config.json')) {
   let built = {};
   try { built = readFile() || {}; } catch { /* 설정 없는 빌드 */ }
   return {
@@ -24,7 +24,7 @@ function trackEvent(eventName, params = {}) {
   if (!MEASUREMENT_ID || !API_SECRET) return;
   const body = JSON.stringify({
     client_id: _sessionId, // 세션 단위 임시 ID, 영구 저장 안 함
-    events: [{ name: eventName, params: { ...params, session_id: _sessionId, engagement_time_msec: 100, app_version: require('./package.json').version } }],
+    events: [{ name: eventName, params: { ...params, session_id: _sessionId, engagement_time_msec: 100, app_version: require('../package.json').version } }],
   });
   const req = https.request({
     hostname: 'www.google-analytics.com',

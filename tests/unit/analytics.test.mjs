@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const root = new URL('../../', import.meta.url);
-const { loadConfig } = require('../../analytics.js');
+const { loadConfig } = require('../../main/analytics.js');
 const missing = () => { throw new Error('no file'); };
 
 test('설정이 없으면 전송 키가 빈 값이다', () => {
@@ -20,7 +20,7 @@ test('빌드 설정을 읽고, 환경변수가 있으면 그 값을 쓴다', () 
 });
 
 test('코드에 전송 키를 직접 적지 않는다', () => {
-  assert.doesNotMatch(readFileSync(new URL('analytics.js', root), 'utf8'), /API_SECRET\s*\|\|\s*['"][^'"]+['"]/);
+  assert.doesNotMatch(readFileSync(new URL('main/analytics.js', root), 'utf8'), /API_SECRET\s*\|\|\s*['"][^'"]+['"]/);
 });
 
 test('설정 파일은 git에서 빠지고 앱 파일에는 들어간다', () => {

@@ -112,7 +112,7 @@ use: {
 | 포트 충돌 | `lsof -ti:9090 \| xargs kill` |
 | 셀렉터 못 찾음 | `--headed` 모드로 실행해 직접 확인 |
 | 타임아웃 | `waitForTimeout` → `waitForLoadState` 변경 |
-| Unit test 불일치 | `public/index.html` 함수와 `tests/unit/parse.test.mjs` 기대값 동기화 확인 |
+| Unit test 불일치 | `public/js/`·`main/`의 해당 모듈과 `tests/unit/` 기대값 비교 |
 
 ---
 
